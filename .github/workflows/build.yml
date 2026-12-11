@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Pokaż strukturę plików w repozytorium
+      - name: Struktura plików
         run: find . -maxdepth 8 -not -path '*/.*'
       - uses: actions/setup-java@v4
         with:
@@ -20,11 +20,13 @@ jobs:
         with:
           gradle-version: '8.10.2'
       - run: gradle assembleDebug
-      - name: Sprawdź zawartość zbudowanego APK
+      - name: Analiza APK
         run: |
-          unzip -l app/build/outputs/apk/debug/app-debug.apk
-          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | tail -n 1)/apkanalyzer manifest print app/build/outputs/apk/debug/app-debug.apk
+          ANALYZER=$(find $ANDROID_HOME -name "apkanalyzer" | head -n 1)
+          $ANALYZER manifest print app/build/outputs/apk/debug/app-debug.apk
+          $ANALYZER dex packages app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: EisenhowerApp-Debug
           path: app/build/outputs/apk/debug/app-debug.apk
+          
