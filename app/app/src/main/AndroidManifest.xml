@@ -5,7 +5,7 @@
         android:icon="@drawable/ic_launcher"
         android:label="Kwadrat Eisenhowera"
         android:supportsRtl="true"
-        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
             android:name="com.eisenhower.app.MainActivity"
             android:exported="true">
