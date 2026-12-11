@@ -1,8 +1,13 @@
 package com.eisenhower.app
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.os.Bundle
+import android.widget.FrameLayout
+import android.widget.ScrollView
+import android.widget.TextView
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
@@ -17,33 +22,62 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeViewModelStoreOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 
 enum class Quadrant(val title: String, val sub: String, val accent: Color, val bgLight: Color, val bgDark: Color) {
     Q1("Q1: ZRÓB", "Pilne i Ważne", Color(0xFFD32F2F), Color(0xFFFFEBEE), Color(0xFF3E1A1A)),
     Q2("Q2: ZAPLANUJ", "Niepilne i Ważne", Color(0xFF1976D2), Color(0xFFE3F2FD), Color(0xFF162A3E)),
     Q3("Q3: DELEGUJ", "Pilne i Nieważne", Color(0xFFE65100), Color(0xFFFFF3E0), Color(0xFF3A2612)),
-    Q4("Q4: USUŃ", "Niepilne i Nieważne", Color(0xFF616161), Color(0xFFF5F5F5), Color(0xFF242424));
-
-    fun next(): Quadrant = values()[(ordinal + 1) % values().size]
+    Q4("Q4: USUŃ", "Niepilne i Nieważne", Color(0xFF616161), Color(0xFFF5F5F5), Color(0xFF242424))
 }
 
 data class Task(val id: Long, val title: String, val q: Quadrant, val done: Boolean = false)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        Thread.setDefaultUncaughtExceptionHandler { _, throwable ->
+            val trace = throwable.stackTraceToString()
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            cm?.setPrimaryClip(ClipData.newPlainText("CrashLog", trace))
+        }
+
         super.onCreate(savedInstanceState)
-        setContent {
-            val dark = isSystemInDarkTheme()
-            MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
-                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    EisenhowerApp(dark)
+
+        val root = FrameLayout(this)
+        window.decorView.setViewTreeLifecycleOwner(this)
+        window.decorView.setViewTreeViewModelStoreOwner(this)
+        window.decorView.setViewTreeSavedStateRegistryOwner(this)
+        setContentView(root)
+
+        try {
+            val composeView = ComposeView(this).apply {
+                setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+                setContent {
+                    val dark = isSystemInDarkTheme()
+                    MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
+                        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                            EisenhowerApp(dark)
+                        }
+                    }
                 }
             }
+            root.addView(composeView)
+        } catch (e: Throwable) {
+            val tv = TextView(this).apply {
+                text = "Błąd uruchamiania:\n${e.stackTraceToString()}"
+                setPadding(32, 32, 32, 32)
+            }
+            root.removeAllViews()
+            root.addView(ScrollView(this).apply { addView(tv) })
         }
     }
 }
