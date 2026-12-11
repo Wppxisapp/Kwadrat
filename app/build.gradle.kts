@@ -9,11 +9,11 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.eisenhower.app"
+        applicationId = "com.eisenhower.app.clean"
         minSdk = 21
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.0.2"
+        versionCode = 10
+        versionName = "2.0"
     }
 
     buildFeatures {
